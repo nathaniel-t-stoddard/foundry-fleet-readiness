@@ -1,0 +1,317 @@
+# Fleet Readiness Ontology
+#
+# Design spec mirroring what is configured in Ontology Manager: object types (backed by the pipeline's
+# ontology/* datasets), link types, action types (parameters, submission criteria, edits) and the
+# functions the apps call. The local emulator (backend/app/ontology) loads this file at startup, so the
+# API, the frontend and the AIP copilot all work from the same semantic layer.
+#
+# Conventions: apiNames are camelCase (properties) / PascalCase (object types); backing dataset columns
+# are snake_case. Status values follow Army maintenance readiness codes (FMC/PMC/NMCM/NMCS).
+
+ontology:
+  apiName: fleet-readiness
+  displayName: Fleet Readiness
+  description: Equipment readiness, maintenance and supply for a multi-depot fleet.
+
+objectTypes:
+  - apiName: Depot
+    displayName: Depot
+    pluralDisplayName: Depots
+    description: A maintenance and supply site that owns assets, inventory and technicians.
+    icon: building
+    primaryKey: depotId
+    titleProperty: name
+    backingDataset: /FleetReadiness/ontology/depot
+    properties:
+      depotId: {column: depot_id, type: string, displayName: Depot code}
+      name: {column: depot_name, type: string}
+      region: {column: region, type: string}
+      latitude: {column: latitude, type: double}
+      longitude: {column: longitude, type: double}
+
+  - apiName: Asset
+    displayName: Asset
+    pluralDisplayName: Assets
+    description: A serialized piece of equipment (aircraft, vehicle, generator, MHE) and its readiness.
+    icon: truck
+    primaryKey: assetId
+    titleProperty: assetId
+    backingDataset: /FleetReadiness/ontology/asset
+    properties:
+      assetId: {column: asset_id, type: string}
+      serialNumber: {column: serial_number, type: string}
+      assetType: {column: asset_type, type: string}
+      assetTypeName: {column: asset_type_name, type: string}
+      depotId: {column: depot_id, type: string}
+      inServiceDate: {column: in_service_date, type: date}
+      ageYears: {column: age_years, type: double}
+      meterType: {column: meter_type, type: string}
+      meterReading: {column: meter_reading, type: double}
+      reportedStatus: {column: reported_status, type: string, description: Status as last reported in the CMMS}
+      readinessStatus: {column: readiness_status, type: string, description: Status derived from open work orders}
+      statusMismatch: {column: status_mismatch, type: boolean, description: Reported status disagrees with derived status}
+      missionCapable: {column: mission_capable, type: boolean}
+      downSince: {column: down_since, type: timestamp}
+      daysDown: {column: days_down, type: double}
+      openWorkOrderCount: {column: open_work_order_count, type: integer}
+      openAwaitingParts: {column: open_awaiting_parts, type: integer}
+      awaitingPartsQty: {column: awaiting_parts_qty, type: integer}
+      mtbfHours: {column: mtbf_hours, type: double, displayName: MTBF (hours)}
+      mttrHours: {column: mttr_hours, type: double, displayName: MTTR (hours)}
+      mtbfRatio: {column: mtbf_ratio, type: double, description: Asset MTBF / median MTBF of its type}
+      faultTrendRatio: {column: fault_trend_ratio, type: double, description: 30-day fault rate / 150-day baseline}
+      pmOverdueDays: {column: pm_overdue_days, type: double}
+      opHours30d: {column: op_hours_30d, type: double}
+      readinessScore: {column: readiness_score, type: double}
+      scoreStatusBase: {column: score_status_base, type: double}
+      scoreReliabilityPenalty: {column: score_reliability_penalty, type: double}
+      scoreFaultTrendPenalty: {column: score_fault_trend_penalty, type: double}
+      scorePmOverduePenalty: {column: score_pm_overdue_penalty, type: double}
+      missionDemand14d: {column: mission_demand_14d, type: integer}
+      missionShortfall: {column: mission_shortfall, type: integer}
+      missionPriorityWeight: {column: mission_priority_weight, type: double}
+      lastUpdated: {column: last_updated, type: timestamp}
+
+  - apiName: WorkOrder
+    displayName: Work Order
+    pluralDisplayName: Work Orders
+    description: A corrective or preventive maintenance job against an asset.
+    icon: wrench
+    primaryKey: workOrderId
+    titleProperty: workOrderId
+    backingDataset: /FleetReadiness/ontology/work_order
+    properties:
+      workOrderId: {column: work_order_id, type: string}
+      assetId: {column: asset_id, type: string}
+      depotId: {column: depot_id, type: string}
+      workOrderType: {column: work_order_type, type: string}
+      faultCode: {column: fault_code, type: string}
+      priority: {column: priority, type: integer}
+      status: {column: status, type: string}
+      openedAt: {column: opened_at, type: timestamp}
+      closedAt: {column: closed_at, type: timestamp}
+      awaitingPartNumber: {column: awaiting_part_number, type: string}
+      awaitingQty: {column: awaiting_qty, type: integer}
+      partUsed: {column: part_used, type: string}
+      technicianId: {column: technician_id, type: string}
+      laborHours: {column: labor_hours, type: double}
+      ingestedAt: {column: ingested_at, type: timestamp}
+      isOpen: {column: is_open, type: boolean}
+      isLateArriving: {column: is_late_arriving, type: boolean}
+      ageDays: {column: age_days, type: double}
+      notes: {column: notes, type: string}
+
+  - apiName: Part
+    displayName: Part
+    pluralDisplayName: Parts
+    description: A stock-numbered repair part (NSN format).
+    icon: cog
+    primaryKey: partNumber
+    titleProperty: nomenclature
+    backingDataset: /FleetReadiness/ontology/part
+    properties:
+      partNumber: {column: part_number, type: string}
+      nomenclature: {column: nomenclature, type: string}
+      compatibleAssetType: {column: compatible_asset_type, type: string}
+      unitCostUsd: {column: unit_cost_usd, type: double}
+      leadTimeDays: {column: lead_time_days, type: integer}
+      criticality: {column: criticality, type: string}
+
+  - apiName: InventoryPosition
+    displayName: Inventory Position
+    pluralDisplayName: Inventory Positions
+    description: Stock of one part at one depot.
+    icon: package
+    primaryKey: positionId
+    titleProperty: positionId
+    backingDataset: /FleetReadiness/ontology/inventory_position
+    properties:
+      positionId: {column: position_id, type: string}
+      depotId: {column: depot_id, type: string}
+      partNumber: {column: part_number, type: string}
+      qtyOnHand: {column: qty_on_hand, type: integer}
+      qtyReserved: {column: qty_reserved, type: integer}
+      qtyAvailable: {column: qty_available, type: integer}
+      reorderPoint: {column: reorder_point, type: integer}
+      belowReorderPoint: {column: below_reorder_point, type: boolean}
+      snapshotAt: {column: snapshot_at, type: timestamp}
+
+  - apiName: Mission
+    displayName: Mission
+    pluralDisplayName: Missions
+    description: A scheduled tasking that requires mission-capable assets of a given type.
+    icon: flag
+    primaryKey: missionId
+    titleProperty: name
+    backingDataset: /FleetReadiness/ontology/mission
+    properties:
+      missionId: {column: mission_id, type: string}
+      name: {column: mission_name, type: string}
+      depotId: {column: depot_id, type: string}
+      assetTypeRequired: {column: asset_type_required, type: string}
+      qtyRequired: {column: qty_required, type: integer}
+      startAt: {column: start_at, type: timestamp}
+      endAt: {column: end_at, type: timestamp}
+      priority: {column: priority, type: integer}
+      mcAvailable: {column: mc_available, type: integer}
+      shortfall: {column: shortfall, type: integer}
+
+  - apiName: Technician
+    displayName: Technician
+    pluralDisplayName: Technicians
+    icon: user
+    primaryKey: technicianId
+    titleProperty: fullName
+    backingDataset: /FleetReadiness/ontology/technician
+    properties:
+      technicianId: {column: technician_id, type: string}
+      fullName: {column: full_name, type: string}
+      depotId: {column: depot_id, type: string}
+      skill: {column: skill, type: string}
+      certificationLevel: {column: certification_level, type: integer}
+      openAssignments: {column: open_assignments, type: integer}
+
+  - apiName: TransferLane
+    displayName: Transfer Lane
+    pluralDisplayName: Transfer Lanes
+    description: Ground freight lane between two depots with estimated transit time.
+    icon: route
+    primaryKey: laneId
+    titleProperty: laneId
+    backingDataset: /FleetReadiness/ontology/transfer_lane
+    properties:
+      laneId: {column: lane_id, type: string}
+      originDepotId: {column: origin_depot_id, type: string}
+      destinationDepotId: {column: destination_depot_id, type: string}
+      distanceKm: {column: distance_km, type: double}
+      transitHours: {column: transit_hours, type: double}
+
+  - apiName: PartTransfer
+    displayName: Part Transfer
+    pluralDisplayName: Part Transfers
+    description: A lateral transfer of parts between depots, created by the TransferPart action.
+    icon: arrow-right-left
+    primaryKey: transferId
+    titleProperty: transferId
+    backingDataset: /FleetReadiness/ontology/part_transfer
+    properties:
+      transferId: {column: transfer_id, type: string}
+      partNumber: {column: part_number, type: string}
+      originDepotId: {column: origin_depot_id, type: string}
+      destinationDepotId: {column: destination_depot_id, type: string}
+      quantity: {column: quantity, type: integer}
+      workOrderId: {column: work_order_id, type: string}
+      status: {column: status, type: string}
+      requestedBy: {column: requested_by, type: string}
+      requestedAt: {column: requested_at, type: timestamp}
+      eta: {column: eta, type: timestamp}
+      receivedAt: {column: received_at, type: timestamp}
+
+# Many-to-one links are foreign-key backed: `from` holds `foreignKey`, which equals `to`'s primary key.
+linkTypes:
+  - {apiName: assetDepot, from: Asset, to: Depot, foreignKey: depotId, fromLinkName: depot, toLinkName: assets}
+  - {apiName: workOrderAsset, from: WorkOrder, to: Asset, foreignKey: assetId, fromLinkName: asset, toLinkName: workOrders}
+  - {apiName: workOrderPart, from: WorkOrder, to: Part, foreignKey: awaitingPartNumber, fromLinkName: awaitingPart, toLinkName: awaitingWorkOrders}
+  - {apiName: workOrderTechnician, from: WorkOrder, to: Technician, foreignKey: technicianId, fromLinkName: technician, toLinkName: workOrders}
+  - {apiName: positionDepot, from: InventoryPosition, to: Depot, foreignKey: depotId, fromLinkName: depot, toLinkName: inventoryPositions}
+  - {apiName: positionPart, from: InventoryPosition, to: Part, foreignKey: partNumber, fromLinkName: part, toLinkName: inventoryPositions}
+  - {apiName: missionDepot, from: Mission, to: Depot, foreignKey: depotId, fromLinkName: depot, toLinkName: missions}
+  - {apiName: technicianDepot, from: Technician, to: Depot, foreignKey: depotId, fromLinkName: depot, toLinkName: technicians}
+  - {apiName: laneOrigin, from: TransferLane, to: Depot, foreignKey: originDepotId, fromLinkName: origin, toLinkName: outboundLanes}
+  - {apiName: transferWorkOrder, from: PartTransfer, to: WorkOrder, foreignKey: workOrderId, fromLinkName: workOrder, toLinkName: partTransfers}
+  - {apiName: transferPart, from: PartTransfer, to: Part, foreignKey: partNumber, fromLinkName: part, toLinkName: transfers}
+
+# Submission criteria use the same three condition templates as Foundry: current user (group
+# membership), parameter values, and function-evaluated conditions. Edits are implemented by
+# function-backed handlers (see foundry/functions-typescript and backend/app/ontology/actions.py).
+actionTypes:
+  - apiName: createWorkOrder
+    displayName: Create work order
+    description: Open a corrective or preventive work order against an asset.
+    handler: create_work_order
+    parameters:
+      asset: {type: objectReference, objectType: Asset, required: true}
+      workOrderType: {type: string, required: true, allowedValues: [corrective, preventive]}
+      faultCode: {type: string, required: true}
+      priority: {type: integer, required: true, min: 1, max: 4}
+      awaitingPartNumber: {type: objectReference, objectType: Part, required: false}
+      awaitingQty: {type: integer, required: false, min: 1, max: 20}
+      notes: {type: string, required: false, maxLength: 2000}
+    submissionCriteria:
+      - {condition: currentUserInGroup, groups: [maintenance_planner, admin], message: Only maintenance planners can open work orders.}
+      - {condition: function, function: partCompatibleWithAsset, message: Awaited part is not compatible with this asset type.}
+    edits: [WorkOrder:create, Asset:modify]
+
+  - apiName: transferPart
+    displayName: Transfer part between depots
+    description: Lateral transfer of stock to restore an asset waiting on supply.
+    handler: transfer_part
+    parameters:
+      part: {type: objectReference, objectType: Part, required: true}
+      fromDepot: {type: objectReference, objectType: Depot, required: true}
+      toDepot: {type: objectReference, objectType: Depot, required: true}
+      quantity: {type: integer, required: true, min: 1, max: 50}
+      workOrder: {type: objectReference, objectType: WorkOrder, required: false}
+    submissionCriteria:
+      - {condition: currentUserInGroup, groups: [maintenance_planner, admin], message: Only maintenance planners can move stock.}
+      - {condition: parametersDiffer, parameters: [fromDepot, toDepot], message: Origin and destination must differ.}
+      - {condition: function, function: sufficientStockAtOrigin, message: Not enough available stock at the origin depot.}
+      - {condition: function, function: workOrderAwaitsPartAtDestination, message: Work order is not awaiting this part at the destination.}
+    edits: [InventoryPosition:modify, InventoryPosition:create, PartTransfer:create, WorkOrder:modify]
+
+  - apiName: receivePartTransfer
+    displayName: Receive part transfer
+    description: Confirm receipt; the linked work order moves from supply hold to in-work.
+    handler: receive_part_transfer
+    parameters:
+      transfer: {type: objectReference, objectType: PartTransfer, required: true}
+    submissionCriteria:
+      - {condition: currentUserInGroup, groups: [maintenance_planner, admin], message: Only maintenance planners can receive stock.}
+      - {condition: function, function: transferInTransit, message: Transfer is not in transit.}
+    edits: [PartTransfer:modify, InventoryPosition:modify, WorkOrder:modify, Asset:modify]
+
+  - apiName: completeWorkOrder
+    displayName: Complete work order
+    handler: complete_work_order
+    parameters:
+      workOrder: {type: objectReference, objectType: WorkOrder, required: true}
+      laborHours: {type: double, required: true, min: 0.1, max: 500}
+      notes: {type: string, required: false, maxLength: 2000}
+    submissionCriteria:
+      - {condition: currentUserInGroup, groups: [maintenance_planner, admin], message: Only maintenance planners can close work orders.}
+      - {condition: function, function: workOrderNotOnSupplyHold, message: Work order is still waiting on parts.}
+    edits: [WorkOrder:modify, Asset:modify]
+
+  - apiName: assignTechnician
+    displayName: Assign technician
+    handler: assign_technician
+    parameters:
+      workOrder: {type: objectReference, objectType: WorkOrder, required: true}
+      technician: {type: objectReference, objectType: Technician, required: true}
+    submissionCriteria:
+      - {condition: currentUserInGroup, groups: [maintenance_planner, admin], message: Only maintenance planners can assign technicians.}
+      - {condition: function, function: technicianQualified, message: Technician must be at the work order's depot with a matching skill.}
+    edits: [WorkOrder:modify, Technician:modify]
+
+  - apiName: updateAssetStatus
+    displayName: Override reported status
+    description: Commander-level override of the CMMS-reported status, with a mandatory justification.
+    handler: update_asset_status
+    parameters:
+      asset: {type: objectReference, objectType: Asset, required: true}
+      reportedStatus: {type: string, required: true, allowedValues: [FMC, PMC, NMCM, NMCS]}
+      justification: {type: string, required: true, minLength: 15, maxLength: 1000}
+    submissionCriteria:
+      - {condition: currentUserInGroup, groups: [commander, admin], message: Only commanders can override readiness status.}
+    edits: [Asset:modify]
+
+functions:
+  - apiName: readinessScore
+    description: Explainable 0-100 readiness score for one asset (optionally with what-if overrides).
+    implementation: foundry/functions-typescript/src/functions/readinessScore.ts
+  - apiName: fleetReadinessByDepot
+    description: Mission-capable rate and NMC breakdown per depot (optionally for one asset type).
+    implementation: foundry/functions-typescript/src/foundry-only/fleetReadinessByDepot.ts
+  - apiName: recommendPartTransfers
+    description: Optimal lateral part transfers to maximize mission-weighted assets restored within a horizon.
+    implementation: backend/app/domain/optimizer.py  # Python function (scipy MILP)

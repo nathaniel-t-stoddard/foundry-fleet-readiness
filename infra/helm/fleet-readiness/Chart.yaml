@@ -1,0 +1,7 @@
+apiVersion: v2
+name: fleet-readiness
+description: Fleet readiness command center - Ontology emulator API, web app, seed job and optional Postgres
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords: [ontology, readiness, fastapi, nextjs]

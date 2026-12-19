@@ -1,0 +1,36 @@
+{{- if and .Values.networkPolicy.enabled .Values.postgres.enabled }}
+# Postgres is reachable only from this release's API pods and seed job.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "fr.fullname" . }}-postgres
+  labels: {{- include "fr.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "fr.selector" (dict "root" . "component" "postgres") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - {key: app.kubernetes.io/instance, operator: In, values: [{{ .Release.Name }}]}
+              - {key: app.kubernetes.io/component, operator: In, values: [api, seed]}
+      ports: [{protocol: TCP, port: 5432}]
+{{- end }}
+{{- if .Values.networkPolicy.enabled }}
+---
+# API and web accept traffic only on their HTTP ports.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "fr.fullname" . }}-http
+  labels: {{- include "fr.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/instance, operator: In, values: [{{ .Release.Name }}]}
+      - {key: app.kubernetes.io/component, operator: In, values: [api, web]}
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{protocol: TCP, port: 8000}, {protocol: TCP, port: 3000}]
+{{- end }}

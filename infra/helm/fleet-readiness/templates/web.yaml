@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "fr.fullname" . }}-web
+  labels: {{- include "fr.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "fr.selector" (dict "root" . "component" "web") | nindent 4 }}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "fr.fullname" . }}-web
+  labels: {{- include "fr.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.web.replicas }}
+  {{- end }}
+  selector:
+    matchLabels: {{- include "fr.selector" (dict "root" . "component" "web") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "fr.labels" . | nindent 8 }}
+        app.kubernetes.io/component: web
+    spec:
+      automountServiceAccountToken: false
+      {{- $uid := int .Values.web.uid }}
+      securityContext: {{- toYaml (mergeOverwrite (deepCopy .Values.podSecurityContext) (dict "runAsUser" $uid "runAsGroup" $uid "fsGroup" $uid)) | nindent 8 }}
+      containers:
+        - name: web
+          image: {{ include "fr.webImage" . }}
+          imagePullPolicy: {{ .Values.web.image.pullPolicy }}
+          ports: [{name: http, containerPort: 3000}]
+          readinessProbe:
+            httpGet: {path: /, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 15
+          resources: {{- toYaml .Values.web.resources | nindent 12 }}
+          securityContext: {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          volumeMounts:
+            - {name: next-cache, mountPath: /app/.next/cache}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: next-cache, emptyDir: {}}
+        - {name: tmp, emptyDir: {}}

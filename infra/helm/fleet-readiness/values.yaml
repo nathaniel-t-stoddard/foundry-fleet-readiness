@@ -1,0 +1,77 @@
+# Image references. Images run as uid 10001 with a read-only root filesystem.
+api:
+  image:
+    repository: ghcr.io/OWNER/fleet-readiness-api
+    tag: ""            # defaults to the chart appVersion
+    pullPolicy: IfNotPresent
+  replicas: 2
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: "1", memory: 512Mi}
+  env:
+    LLM_MODE: replay   # replay serves recorded copilot responses; live needs ANTHROPIC_API_KEY in the secret
+    LOG_LEVEL: INFO
+    RATE_LIMIT_PER_MINUTE: "600"
+  # Browser origins allowed by CORS (the web app's public URL).
+  corsOrigins: ["http://localhost:3101"]
+  # Synthetic world size rebuilt into each pod for the pipeline pages (deterministic from the seed).
+  dataset: {assets: 400, seed: 7}
+
+web:
+  image:
+    repository: ghcr.io/OWNER/fleet-readiness-web
+    tag: ""
+    pullPolicy: IfNotPresent
+  uid: 65532          # distroless "nonroot" user
+  replicas: 2
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+
+# In-cluster Postgres for demos and CI. For production set enabled=false and supply DATABASE_URL
+# through secrets.existingSecret (managed Postgres such as Cloud SQL or Neon).
+postgres:
+  enabled: true
+  image: postgres:16-alpine
+  storage: 2Gi
+  storageClassName: ""
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: "1", memory: 512Mi}
+
+secrets:
+  # Name of an existing Secret with DATABASE_URL and JWT_SECRET (and optionally ANTHROPIC_API_KEY).
+  # Leave empty to let the chart generate one (values persist across upgrades).
+  existingSecret: ""
+
+seed:
+  enabled: true          # post-install/upgrade Job: run migrations, build datasets, index objects
+  backoffLimit: 6
+
+autoscaling:
+  enabled: false
+  api: {minReplicas: 2, maxReplicas: 6, targetCPUUtilizationPercentage: 70}
+  web: {minReplicas: 2, maxReplicas: 4, targetCPUUtilizationPercentage: 70}
+
+networkPolicy:
+  enabled: true          # Postgres accepts connections only from the API and seed job
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  webHost: fleet.example.com
+  apiHost: api.fleet.example.com
+  tls: []
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile: {type: RuntimeDefault}
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: {drop: [ALL]}

@@ -1,0 +1,14 @@
+# Local packaging only. In Foundry this repository is built from conda_recipe/meta.yaml.
+[project]
+name = "fleet-readiness-transforms"
+version = "0.1.0"
+description = "Foundry Python transforms (lightweight/Polars) for the fleet readiness ontology"
+requires-python = ">=3.12,<3.13"
+dependencies = ["polars>=1.20", "foundry-local"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fleet_readiness"]

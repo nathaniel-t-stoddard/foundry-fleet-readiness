@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "fr.fullname" . }}-smoke
+  labels:
+    {{- include "fr.labels" . | nindent 4 }}
+    app.kubernetes.io/component: smoke-test
+  annotations:
+    "helm.sh/hook": test
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext: {{- toYaml .Values.podSecurityContext | nindent 4 }}
+  containers:
+    - name: smoke
+      image: {{ include "fr.apiImage" . }}
+      imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+      securityContext: {{- toYaml .Values.containerSecurityContext | nindent 8 }}
+      command:
+        - python
+        - -c
+        - |
+          import json, urllib.request
+          api, web = "http://{{ include "fr.fullname" . }}-api", "http://{{ include "fr.fullname" . }}-web"
+          def call(path, body=None, token=None):
+              req = urllib.request.Request(api + path, data=json.dumps(body).encode() if body is not None else None,
+                                           headers={"Content-Type": "application/json", **({"Authorization": f"Bearer {token}"} if token else {})})
+              return json.load(urllib.request.urlopen(req, timeout=10))
+          assert call("/health")["status"] == "ok"
+          token = call("/api/auth/token", {"persona": "analyst"})["accessToken"]
+          fleet = call("/api/v2/ontology/functions/fleetReadinessByDepot/execute", {"parameters": {}}, token)["value"]["fleet"]
+          assert fleet["total"] > 0, fleet
+          plan = call("/api/v2/ontology/functions/recommendPartTransfers/execute", {"parameters": {"horizonHours": 48}}, token)["value"]
+          assert plan["recommended"]["restoredCount"] >= plan["baseline"]["restoredCount"], plan["improvement"]
+          assert urllib.request.urlopen(web + "/", timeout=10).status == 200
+          print("smoke ok:", fleet["total"], "assets,", fleet["missionCapableRate"], "mission capable;",
+                plan["recommended"]["restoredCount"], "vs", plan["baseline"]["restoredCount"], "restored at 48h")

@@ -1,0 +1,11 @@
+Fleet readiness is installed as {{ include "fr.fullname" . }}.
+
+The seed job builds the synthetic datasets and indexes Ontology objects; watch it with:
+  kubectl -n {{ .Release.Namespace }} get jobs -l app.kubernetes.io/instance={{ .Release.Name }}
+
+Try it locally:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "fr.fullname" . }}-api 8101:80
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "fr.fullname" . }}-web 3101:80
+  open http://localhost:3101   (the web image calls the API URL it was built with)
+
+Smoke test:  helm test {{ .Release.Name }} -n {{ .Release.Namespace }} --logs

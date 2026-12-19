@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "fr.fullname" . }}-api
+  labels: {{- include "fr.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "fr.selector" (dict "root" . "component" "api") | nindent 4 }}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "fr.fullname" . }}-api
+  labels: {{- include "fr.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.api.replicas }}
+  {{- end }}
+  selector:
+    matchLabels: {{- include "fr.selector" (dict "root" . "component" "api") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "fr.labels" . | nindent 8 }}
+        app.kubernetes.io/component: api
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      initContainers:
+        # Rebuild the (deterministic) pipeline datasets so the Pipeline pages can show builds and
+        # lineage. Objects themselves live in Postgres; in Foundry these files live in the dataset store.
+        - name: datasets
+          image: {{ include "fr.apiImage" . }}
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          command: [fleet-pipeline, --assets, {{ .Values.api.dataset.assets | quote }}, --seed, {{ .Values.api.dataset.seed | quote }}, --raw, /app/data/raw, --root, /app/data/foundry]
+          env: {{- include "fr.apiEnv" . | nindent 12 }}
+          securityContext: {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          volumeMounts:
+            - {name: foundry, mountPath: /app/data/foundry}
+            - {name: raw, mountPath: /app/data/raw}
+            - {name: tmp, mountPath: /tmp}
+      containers:
+        - name: api
+          image: {{ include "fr.apiImage" . }}
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          env: {{- include "fr.apiEnv" . | nindent 12 }}
+          ports: [{name: http, containerPort: 8000}]
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket: {port: http}   # not /health: a database outage should not restart every pod
+            periodSeconds: 15
+          startupProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 2
+            failureThreshold: 30
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          securityContext: {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          volumeMounts:
+            - {name: foundry, mountPath: /app/data/foundry, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: foundry, emptyDir: {}}
+        - {name: raw, emptyDir: {}}
+        - {name: tmp, emptyDir: {}}

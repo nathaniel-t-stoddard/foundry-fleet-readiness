@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+@theme {
+  --color-plate: #e9ece8;
+  --color-panel: #f7f8f6;
+  --color-ink: #18211e;
+  --color-ink-2: #34403b;
+  --color-muted: #5b6661;
+  --color-rule: #c5cbc6;
+  --color-rule-soft: #dde1dd;
+  --color-fmc: #2e6b3f;
+  --color-pmc: #b07a12;
+  --color-pmc-ink: #7d560f; /* PMC as text: 5.5:1 on plate, where #b07a12 is only 3.1:1 */
+  --color-nmcm: #b23a22;
+  --color-nmcs: #4a3f99;
+  --color-fmc-wash: #e3eee5;
+  --color-pmc-wash: #f5ecd8;
+  --color-nmcm-wash: #f5e1dc;
+  --color-nmcs-wash: #e6e3f4;
+  --color-focus: #1d5fbf;
+
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), var(--font-barlow), ui-sans-serif, sans-serif;
+
+  --radius-plate: 3px;
+}
+
+@layer base {
+  html {
+    background: var(--color-plate);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings:
+      "tnum" 1,
+      "lnum" 1;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: #c9d8ee;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override component transitions */
+      animation-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override component transitions */
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .panel {
+    background: var(--color-panel);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate);
+  }
+  .h-display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    line-height: 1.05;
+  }
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .data-table th {
+    text-align: left;
+    font-weight: 500;
+    color: var(--color-muted);
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--color-rule);
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--color-rule-soft);
+    vertical-align: middle;
+  }
+  .data-table td:first-child {
+    white-space: nowrap;
+  }
+  .data-table tbody tr:hover {
+    background: #eef1ed;
+  }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* The fleet strip redraws when readiness changes: segments ease to their new widths. */
+.strip-seg {
+  transition: flex-grow 700ms cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+
+/* Native controls (range sliders, checkboxes) in the ink color instead of the browser's blue. */
+input[type="range"],
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-ink-2);
+}

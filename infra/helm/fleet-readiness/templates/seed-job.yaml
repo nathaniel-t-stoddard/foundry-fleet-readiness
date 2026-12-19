@@ -1,0 +1,49 @@
+{{- if .Values.seed.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "fr.fullname" . }}-seed-{{ .Release.Revision }}
+  labels: {{- include "fr.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: {{ .Values.seed.backoffLimit }}
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        {{- include "fr.labels" . | nindent 8 }}
+        app.kubernetes.io/component: seed
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- if .Values.postgres.enabled }}
+      initContainers:
+        - name: wait-for-postgres
+          image: {{ .Values.postgres.image }}
+          command: [sh, -c, "until pg_isready -h {{ include "fr.fullname" . }}-postgres -U fleet; do sleep 2; done"]
+          securityContext: {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+      {{- end }}
+      containers:
+        - name: seed
+          image: {{ include "fr.apiImage" . }}
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          command: [/app/backend/docker/pipeline-and-seed.sh]
+          env:
+            {{- include "fr.apiEnv" . | nindent 12 }}
+            - {name: FLEET_ASSETS, value: {{ .Values.api.dataset.assets | quote }}}
+            - {name: FLEET_SEED, value: {{ .Values.api.dataset.seed | quote }}}
+          securityContext: {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          volumeMounts:
+            - {name: foundry, mountPath: /app/data/foundry}
+            - {name: raw, mountPath: /app/data/raw}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: foundry, emptyDir: {}}
+        - {name: raw, emptyDir: {}}
+        - {name: tmp, emptyDir: {}}
+{{- end }}
