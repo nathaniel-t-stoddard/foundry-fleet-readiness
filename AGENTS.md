@@ -75,7 +75,7 @@ TanStack Query, Biome; TypeScript strict. Demo personas: `analyst`, `planner`, `
 ## Current state (2026-12-20)
 
 Built and verified locally (135 Python tests, 85% coverage; 13 web, 19 Functions, 6 Playwright; trivy
-clean). Committed locally, pushed to a private GitHub repo.
+clean). Hosted in the private GitHub repo nathaniel-t-stoddard/foundry-fleet-readiness.
 
 Open items:
 
@@ -83,7 +83,7 @@ Open items:
 - Never run on a real Foundry stack; port path in `docs/foundry-mapping.md`.
 - Demo sign-in only (production would use OIDC or Foundry auth via OSDK).
 - Object store lacks expression indexes; worlds much larger than 5,000 assets would need them.
-- CI has not yet run on GitHub; expect first-run fixes.
+- CI passes on GitHub (every job); keep it green.
 
 ## How to verify a change
 

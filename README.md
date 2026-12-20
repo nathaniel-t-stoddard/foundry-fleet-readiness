@@ -1,6 +1,6 @@
 # Fleet Readiness Command Center
 
-[![ci](https://github.com/nstoddard17/foundry-fleet-readiness/actions/workflows/ci.yml/badge.svg)](https://github.com/nstoddard17/foundry-fleet-readiness/actions/workflows/ci.yml)
+[![ci](https://github.com/nathaniel-t-stoddard/foundry-fleet-readiness/actions/workflows/ci.yml/badge.svg)](https://github.com/nathaniel-t-stoddard/foundry-fleet-readiness/actions/workflows/ci.yml)
 
 An Ontology-driven readiness application for a fleet of aircraft, vehicles and ground equipment
 spread across six maintenance depots. It shows which assets are mission capable, explains why the
