@@ -232,7 +232,9 @@ export default function PlannerPage() {
                         <th className="num">Qty</th>
                         <th className="num">Transit</th>
                         <th>Restores</th>
-                        <th />
+                        <th>
+                          <span className="sr-only">Action</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>

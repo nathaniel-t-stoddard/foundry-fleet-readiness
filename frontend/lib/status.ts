@@ -1,16 +1,46 @@
 export const STATUSES = ["FMC", "PMC", "NMCM", "NMCS"] as const;
 export type Status = (typeof STATUSES)[number];
 
-export const STATUS_META: Record<Status, { label: string; short: string; color: string; text: string }> = {
-  FMC: { label: "Fully mission capable", short: "Full", color: "var(--color-fmc)", text: "text-fmc" },
-  PMC: { label: "Partially mission capable", short: "Partial", color: "var(--color-pmc)", text: "text-pmc-ink" },
+export const STATUS_META: Record<
+  Status,
+  {
+    label: string;
+    short: string;
+    color: string;
+    /** Status as text on light surfaces. */
+    text: string;
+    /** Text placed on the status fill (bar segments). */
+    onFill: string;
+  }
+> = {
+  FMC: {
+    label: "Fully mission capable",
+    short: "Full",
+    color: "var(--color-fmc)",
+    text: "text-fmc",
+    onFill: "text-white",
+  },
+  PMC: {
+    label: "Partially mission capable",
+    short: "Partial",
+    color: "var(--color-pmc)",
+    text: "text-pmc-ink",
+    onFill: "text-pmc-on",
+  },
   NMCM: {
     label: "Not mission capable, maintenance",
     short: "Maintenance",
     color: "var(--color-nmcm)",
     text: "text-nmcm",
+    onFill: "text-white",
   },
-  NMCS: { label: "Not mission capable, supply", short: "Supply", color: "var(--color-nmcs)", text: "text-nmcs" },
+  NMCS: {
+    label: "Not mission capable, supply",
+    short: "Supply",
+    color: "var(--color-nmcs)",
+    text: "text-nmcs",
+    onFill: "text-white",
+  },
 };
 
 export function isStatus(s: unknown): s is Status {

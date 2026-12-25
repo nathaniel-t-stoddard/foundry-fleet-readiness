@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import { StatusBar } from "@/components/ui/StatusBar";
 import { pct } from "@/lib/format";
 import { useFunction } from "@/lib/ontology/hooks";
@@ -26,7 +27,7 @@ export function ReadinessStrip() {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-5">
       <div className="shrink-0">
-        <div className="h-display text-[34px] leading-none" aria-live="polite">
+        <div className="h-display min-w-[4ch] text-[34px] leading-none tabular-nums" aria-live="polite">
           {fleet ? pct(fleet.missionCapableRate) : "––%"}
         </div>
         <div className="mt-0.5 text-[12px] text-muted">mission capable</div>
@@ -39,10 +40,14 @@ export function ReadinessStrip() {
               <span className="size-2 rounded-full" style={{ background: STATUS_META[s].color }} aria-hidden />
               <span className="font-semibold">{s}</span>
               <span className="hidden text-muted 2xl:inline">{STATUS_META[s].short.toLowerCase()}</span>
-              <span className="font-medium">{fleet ? fleet[s] : "–"}</span>
+              {/* Fixed width so the legend doesn't reflow (and the top bar grow) when the counts arrive. */}
+              <span className="inline-block min-w-[3ch] font-medium tabular-nums">{fleet ? fleet[s] : "–"}</span>
             </li>
           ))}
-          <li className="text-muted">{fleet ? `of ${fleet.total} assets` : ""}</li>
+          {/* Always rendered, hidden while loading, so its space is reserved from the first paint. */}
+          <li className={clsx("text-muted", !fleet && "invisible")} aria-hidden={!fleet || undefined}>
+            of <span className="inline-block min-w-[3ch] tabular-nums">{fleet ? fleet.total : "–"}</span> assets
+          </li>
         </ul>
       </div>
     </div>

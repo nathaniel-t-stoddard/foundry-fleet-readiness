@@ -28,7 +28,10 @@ export function StatusBar({
             (counts[s] ?? 0) > 0 ? (
               <div
                 key={s}
-                className="strip-seg flex items-center overflow-hidden px-1.5 text-[12px] font-semibold text-white"
+                className={clsx(
+                  "strip-seg flex items-center overflow-hidden px-1.5 text-[12px] font-semibold",
+                  STATUS_META[s].onFill,
+                )}
                 style={{ flexGrow: counts[s] ?? 0, flexBasis: 0, background: STATUS_META[s].color }}
                 title={`${STATUS_META[s].label}: ${counts[s]}`}
               >

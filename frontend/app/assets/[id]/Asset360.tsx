@@ -234,7 +234,9 @@ export function Asset360({ assetId }: { assetId: string }) {
                     <th>Work order</th>
                     <th>Status</th>
                     <th>Awaiting part</th>
-                    <th />
+                    <th>
+                      <span className="sr-only">Action</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

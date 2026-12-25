@@ -11,6 +11,7 @@
   --color-fmc: #2e6b3f;
   --color-pmc: #b07a12;
   --color-pmc-ink: #7d560f; /* PMC as text: 5.5:1 on plate, where #b07a12 is only 3.1:1 */
+  --color-pmc-on: #0d1210; /* labels on the PMC fill: 5.1:1, where white is 3.7:1 and ink 4.4:1 */
   --color-nmcm: #b23a22;
   --color-nmcs: #4a3f99;
   --color-fmc-wash: #e3eee5;
