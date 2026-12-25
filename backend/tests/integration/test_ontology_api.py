@@ -121,7 +121,7 @@ async def test_functions(client):
             headers=h,
         )
     ).json()["value"]
-    assert score["score"] == pytest.approx(asset["readinessScore"])
+    assert score["score"] == asset["readinessScore"]
     what_if = (
         await client.post(
             "/api/v2/ontology/functions/readinessScore/execute",
@@ -158,3 +158,28 @@ async def test_pipeline_endpoints(client):
     datasets = (await client.get("/api/pipeline/datasets", headers=h)).json()["data"]
     wo_raw = next(d for d in datasets if d["path"] == "/FleetReadiness/raw/cmms_work_orders")
     assert wo_raw["transactions"] == 2
+
+
+async def test_stored_score_matches_function_for_every_asset(client):
+    """The pipeline's stored readinessScore and the readinessScore Function round identically."""
+    h = await login(client, "analyst")
+    assets = (
+        await client.post(
+            "/api/v2/ontology/objects/Asset/search",
+            json={"pageSize": 500, "select": ["assetId", "readinessScore"]},
+            headers=h,
+        )
+    ).json()["data"]
+    assert len(assets) == 120
+    mismatches = []
+    for a in assets:
+        value = (
+            await client.post(
+                "/api/v2/ontology/functions/readinessScore/execute",
+                json={"parameters": {"assetId": a["assetId"]}},
+                headers=h,
+            )
+        ).json()["value"]
+        if value["score"] != a["readinessScore"]:
+            mismatches.append((a["assetId"], a["readinessScore"], value["score"]))
+    assert mismatches == []

@@ -1,5 +1,5 @@
 {
-  "description": "Shared cases for readiness scoring and status derivation. Consumed by the Python pipeline tests, the TypeScript Function tests and the Ontology emulator tests so all three implementations stay in parity.",
+  "description": "Shared cases for readiness scoring and status derivation. Consumed by the Python pipeline tests, the TypeScript Function tests and the Ontology emulator tests so all three implementations stay in parity. Scores round half up to 1 decimal after snapping to 9 decimals, so a binary value such as 93.349999... (100 - 10 * 0.665) gives 93.4. Expected scores must match exactly, not approximately.",
   "score": [
     {"name": "healthy FMC", "status": "FMC", "mtbfRatio": 1.0, "faultTrendRatio": 1.0, "pmOverdueDays": 0, "expected": 100.0},
     {"name": "FMC with half-median MTBF", "status": "FMC", "mtbfRatio": 0.5, "faultTrendRatio": 1.0, "pmOverdueDays": 0, "expected": 90.0},
@@ -8,7 +8,14 @@
     {"name": "missing features default to neutral", "status": "NMCS", "mtbfRatio": null, "faultTrendRatio": null, "pmOverdueDays": null, "expected": 25.0},
     {"name": "trend and PM penalties capped", "status": "NMCM", "mtbfRatio": 1.3, "faultTrendRatio": 3.0, "pmOverdueDays": 45, "expected": 15.0},
     {"name": "score floors at zero", "status": "NMCS", "mtbfRatio": 0.1, "faultTrendRatio": 2.5, "pmOverdueDays": 60, "expected": 0.0},
-    {"name": "fractional penalties", "status": "PMC", "mtbfRatio": 0.95, "faultTrendRatio": 1.2, "pmOverdueDays": 1.5, "expected": 71.5}
+    {"name": "fractional penalties", "status": "PMC", "mtbfRatio": 0.95, "faultTrendRatio": 1.2, "pmOverdueDays": 1.5, "expected": 71.5},
+    {"name": "exact half rounds up (99.25)", "status": "FMC", "mtbfRatio": 1.0, "faultTrendRatio": 1.0, "pmOverdueDays": 2.25, "expected": 99.3},
+    {"name": "binary half just under .x5 rounds up (LTV-4-0066, 93.349999...)", "status": "FMC", "mtbfRatio": 1.938, "faultTrendRatio": 1.665, "pmOverdueDays": 0, "expected": 93.4},
+    {"name": "binary half rounds up (LTV-4-0076)", "status": "FMC", "mtbfRatio": 0.682, "faultTrendRatio": 1.729, "pmOverdueDays": 0, "expected": 86.4},
+    {"name": "binary half rounds up (MTV-5T-0067)", "status": "FMC", "mtbfRatio": 0.66, "faultTrendRatio": 1.495, "pmOverdueDays": 0, "expected": 88.3},
+    {"name": "binary half rounds up (MTV-5T-0049)", "status": "FMC", "mtbfRatio": 0.959, "faultTrendRatio": 1.073, "pmOverdueDays": 0, "expected": 98.5},
+    {"name": "binary half rounds up (RW-60-0011)", "status": "PMC", "mtbfRatio": 1.952, "faultTrendRatio": 1.095, "pmOverdueDays": 0, "expected": 74.1},
+    {"name": "binary half rounds up (RW-60-0038)", "status": "PMC", "mtbfRatio": 2.01, "faultTrendRatio": 1.065, "pmOverdueDays": 0, "expected": 74.4}
   ],
   "status": [
     {"name": "no open work", "openWorkOrders": [], "expected": "FMC"},

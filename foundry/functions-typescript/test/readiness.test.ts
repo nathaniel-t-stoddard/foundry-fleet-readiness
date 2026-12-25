@@ -26,9 +26,10 @@ const vectors = JSON.parse(
 
 describe("readiness score parity with the pipeline and emulator", () => {
   it.each(vectors.score)("$name", (c) => {
-    expect(score(c.status, c.mtbfRatio, c.faultTrendRatio, c.pmOverdueDays).score).toBeCloseTo(c.expected, 6);
-    expect(readinessScore(c.status, c.mtbfRatio ?? undefined, c.faultTrendRatio ?? undefined, c.pmOverdueDays ?? undefined))
-      .toBeCloseTo(c.expected, 6);
+    expect(score(c.status, c.mtbfRatio, c.faultTrendRatio, c.pmOverdueDays).score).toBe(c.expected);
+    expect(
+      readinessScore(c.status, c.mtbfRatio ?? undefined, c.faultTrendRatio ?? undefined, c.pmOverdueDays ?? undefined),
+    ).toBe(c.expected);
   });
 });
 
