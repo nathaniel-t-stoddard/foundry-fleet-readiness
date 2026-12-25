@@ -44,7 +44,7 @@ def test_code_conformance() -> None:
 @pytest.mark.parametrize("case", VECTORS["score"], ids=lambda c: c["name"])
 def test_readiness_score_vectors_scalar_and_vectorised(case: dict[str, object]) -> None:
     scalar = readiness_score(case["status"], case["mtbfRatio"], case["faultTrendRatio"], case["pmOverdueDays"])
-    assert scalar.score == pytest.approx(case["expected"])
+    assert scalar.score == case["expected"]  # exact: a rounding difference is 0.1, but be strict
     df = pl.DataFrame(
         {
             "readiness_status": [case["status"]],
@@ -59,7 +59,13 @@ def test_readiness_score_vectors_scalar_and_vectorised(case: dict[str, object]) 
             "pm_overdue_days": pl.Float64,
         },
     )
-    assert df.with_columns(readiness_score_exprs())["readiness_score"].item() == pytest.approx(case["expected"])
+    vectorised = df.with_columns(readiness_score_exprs()).row(0, named=True)
+    assert vectorised["readiness_score"] == case["expected"]
+    assert (
+        vectorised["score_reliability_penalty"],
+        vectorised["score_fault_trend_penalty"],
+        vectorised["score_pm_overdue_penalty"],
+    ) == (scalar.reliability_penalty, scalar.fault_trend_penalty, scalar.pm_overdue_penalty)
 
 
 @pytest.mark.parametrize("case", VECTORS["status"], ids=lambda c: c["name"])

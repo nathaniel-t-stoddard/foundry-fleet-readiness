@@ -24,9 +24,15 @@ export interface OpenWorkOrder {
 }
 
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
-const round = (x: number, dp: number) => {
-  const f = 10 ** dp;
-  return Math.round((x + Number.EPSILON) * f) / f;
+/**
+ * Round half up to `dp` decimals after snapping to 9 decimals, so binary noise such as 93.349999...
+ * (100 - 10 * 0.665) still counts as the half. Same double operations as the Python and Polars
+ * implementations (fleet_readiness.utils.readiness.round_half_up), so results are bit-for-bit equal.
+ */
+export const roundHalfUp = (x: number, dp: number) => {
+  const snapped = Math.floor(x * 1e9 + 0.5); // an integer, exact while below 2^53
+  const step = 10 ** (9 - dp);
+  return Math.floor((snapped + step / 2) / step) / 10 ** dp;
 };
 
 export function isReadinessStatus(s: string): s is ReadinessStatus {
@@ -45,11 +51,11 @@ export function readinessScore(
   const trend = 10 * clamp((faultTrendRatio ?? 1) - 1, 0, 1);
   const pm = Math.min(10, Math.max(0, pmOverdueDays ?? 0) / 3);
   return {
-    score: round(clamp(base - reliability - trend - pm, 0, 100), 1),
+    score: roundHalfUp(clamp(base - reliability - trend - pm, 0, 100), 1),
     statusBase: base,
-    reliabilityPenalty: round(reliability, 2),
-    faultTrendPenalty: round(trend, 2),
-    pmOverduePenalty: round(pm, 2),
+    reliabilityPenalty: roundHalfUp(reliability, 2),
+    faultTrendPenalty: roundHalfUp(trend, 2),
+    pmOverduePenalty: roundHalfUp(pm, 2),
   };
 }
 

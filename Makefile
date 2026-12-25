@@ -41,6 +41,9 @@ dev-api: ## Run the API with reload on :8101
 	$(UV) uvicorn app.main:app --app-dir backend --reload --port 8101
 dev-web: ## Run the web app with hot reload on :3101
 	$(WEB) dev
+.PHONY: score-parity
+score-parity: ## Check stored Asset.readinessScore equals the readinessScore Function (API on :8101)
+	$(UV) python scripts/check_score_parity.py
 
 # --- quality ---------------------------------------------------------------------------------------
 .PHONY: lint typecheck test test-unit test-integration test-web e2e check
