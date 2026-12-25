@@ -103,7 +103,9 @@ export default function WorkOrdersPage() {
                   <th>Work order</th>
                   <th>ETA</th>
                   <th>Requested by</th>
-                  <th />
+                  <th>
+                    <span className="sr-only">Action</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -176,7 +178,9 @@ export default function WorkOrdersPage() {
                   <th>Awaiting part</th>
                   <th>Technician</th>
                   <th className="num">Age</th>
-                  <th />
+                  <th>
+                    <span className="sr-only">Action</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
