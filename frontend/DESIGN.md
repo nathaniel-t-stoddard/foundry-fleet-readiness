@@ -26,7 +26,7 @@ equipment rather than a marketing site.
 | `rule` / `rule-soft` | `#c5cbc6` / `#dde1dd` | Borders, table rules                                                                             |
 | `fmc`                | `#2e6b3f`             | Fully mission capable                                                                            |
 | `pmc` / `pmc-ink`    | `#b07a12` / `#7d560f` | Partially mission capable (fills / text: the fill amber is only 3.1:1 as text, the ink is 5.5:1) |
-| `pmc-on`             | `#0d1210`             | Labels on the PMC fill (5.1:1; white is 3.7:1 and `ink` 4.4:1). Other fills take white labels |
+| `pmc-on`             | `#0d1210`             | Labels on the PMC fill (5.1:1; white is 3.7:1 and `ink` 4.4:1). Other fills take white labels    |
 | `nmcm`               | `#b23a22`             | Not mission capable: maintenance                                                                 |
 | `nmcs`               | `#4a3f99`             | Not mission capable: supply                                                                      |
 | `focus`              | `#1d5fbf`             | Keyboard focus ring                                                                              |
