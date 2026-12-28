@@ -2,6 +2,10 @@
 
 [![ci](https://github.com/nathaniel-t-stoddard/foundry-fleet-readiness/actions/workflows/ci.yml/badge.svg)](https://github.com/nathaniel-t-stoddard/foundry-fleet-readiness/actions/workflows/ci.yml)
 
+![Fleet Readiness Command Center preview: the app beside its headline result](docs/images/social-preview.png)
+
+[Live demo](https://nathaniel-stoddard.com/fleet-readiness) · [Case study](https://nathaniel-stoddard.com/work/foundry-fleet-readiness) · [Portfolio](https://nathaniel-stoddard.com)
+
 An Ontology-driven readiness application for a fleet of aircraft, vehicles and ground equipment
 spread across six maintenance depots. It shows which assets are mission capable, explains why the
 others aren't, and finds the part transfers that restore the most readiness. Planners act through
